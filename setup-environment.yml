@@ -1,0 +1,46 @@
+---
+- name: Setup Java Development Environment
+  hosts: localhost
+  become: yes
+  vars:
+    java_repo: "git@github.com:Retouch-It-Services/devOps-java_boilerplate.git"
+    java_path: "/opt/java-boilerplate"
+
+  tasks:
+    - name: Update apt repositories
+      apt:
+        update_cache: yes
+
+    - name: Install Java (OpenJDK 17)
+      apt:
+        name: openjdk-17-jdk
+        state: present
+
+    - name: Install Maven
+      apt:
+        name: maven
+        state: present
+
+    - name: Create application directory
+      file:
+        path: "{{ java_path }}"
+        state: directory
+        owner: userkiran
+        group: userkiran
+        mode: '0755'
+
+    - name: Clone Java boilerplate repository as userkiran
+      git:
+        repo: "{{ java_repo }}"
+        dest: "{{ java_path }}"
+        version: main
+        force: yes
+        update: yes
+      become: false   # 🔑 don’t run as root
+      run_once: true
+
+    - name: Build the Java project with Maven
+      command: mvn clean package
+      args:
+        chdir: "{{ java_path }}"
+      become: false   # build also as userkiran
